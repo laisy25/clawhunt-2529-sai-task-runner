@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+web/npm-install*.log
+web/vitest.log
+tmp-*
+*.log
+.DS_Store
+.env
