@@ -34,10 +34,14 @@ evidence/           实跑证据（见第 7 节）
 
 ## 2. 为什么选 arq（不选 RQ）
 
-1. 工作台后端是 asyncio 栈（FastAPI + SQLAlchemy 异步），arq 的 worker 就是 asyncio 原生，
-   处理函数里可以直接 `await` 模型网关与数据库连接池；RQ 是同步 worker，接进来要额外套线程池。
-2. arq 的 `_job_id` 唯一、`_defer_by` 延迟重投，正好用于「同任务不重复入队」和「名额满了先排队」。
-3. arq 只依赖 Redis 的 zset/hash，进程模型简单，运维面小（不需要额外 broker）。
+| 维度 | arq（本单） | RQ |
+| --- | --- | --- |
+| 执行模型 | asyncio 原生协程，处理函数可直接 `await` 模型网关与数据库连接池 | 同步 worker，接异步栈需线程池或 anyio 包装 |
+| 任务唯一性 | `_job_id` 唯一 + `_defer_by` 延迟重投，天然去重与排队 | 需自己维护去重键 |
+| 依赖面 | 只用 Redis 的 zset/hash，不引入额外进程模型 | 同样只用 Redis，但 worker 与异步栈粘合成本更高 |
+| 与本单适配 | 名额排队直接用 `Retry(defer=...)`；超时用 `asyncio.wait_for` | 超时/重投需额外封装 |
+
+一句话：**同一个异步栈、任务天然唯一、运维面最小**，所以选 arq。
 
 一个任务对应一个 job（`_job_id = sai:task:<task_id>`），重复投递不会在队列里出现两份。
 
@@ -149,7 +153,7 @@ Windows 上必须用 `python -m app.serve` / `python -m app.worker_main`，原�
 | 文件 | 内容 |
 | --- | --- |
 | `evidence/tests.txt` | `python -m pytest` 全量输出（末行 `43 passed`） |
-| `evidence/frontend-tests.txt` | `vitest run`（9 个 pollSaiTask 用例） |
+| `evidence/frontend-tests.txt` | `vitest run`（11 个 pollSaiTask 用例） |
 | `evidence/frontend-typecheck.txt` | `tsc --noEmit` |
 | `evidence/http-transcript.txt` | 真实 HTTP 记录：幂等入队、worker 处理、404、失败重试到上限、取消、队列/名额 |
 | `evidence/pg-ddl.sql` / `pg-version.txt` | 真迁移产出的表结构（部分唯一索引、检查约束）与 PG 版本 |
@@ -162,7 +166,7 @@ Windows 上必须用 `python -m app.serve` / `python -m app.worker_main`，原�
 ```bash
 export SAI_TEST_PG_PORT=55840     # 本机 PostgreSQL 16.9
 python -m pytest                  # 43 passed
-cd web && npx vitest run          # 9 passed
+cd web && npx vitest run          # 11 passed
 python scripts/http_demo.py       # 重新生成 HTTP 记录
 python scripts/collect_evidence.py
 ```

@@ -1,10 +1,10 @@
 
  RUN  v3.2.4 C:/Users/36315/Documents/deepseek-harness/default-workspace/deliveries/clawhunt-2529/web
 
- ✓ src/api/pollSaiTask.test.ts (9 tests) 5ms
+ ✓ src/api/pollSaiTask.test.ts (11 tests) 5ms
 
  Test Files  1 passed (1)
-      Tests  9 passed (9)
-   Start at  10:27:46
-   Duration  717ms (transform 32ms, setup 0ms, collect 64ms, tests 5ms, environment 0ms, prepare 215ms)
+      Tests  11 passed (11)
+   Start at  10:30:27
+   Duration  801ms (transform 35ms, setup 0ms, collect 69ms, tests 5ms, environment 0ms, prepare 228ms)
 

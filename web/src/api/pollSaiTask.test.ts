@@ -58,6 +58,37 @@ describe('pollSaiTask 轮询约定', () => {
     expect(new Set(waits)).toEqual(new Set([2000]));
   });
 
+  it('边界：第 89 次仍在轮询、第 90 次才返回超时', async () => {
+    const statuses: number[] = [];
+    const fetcher = vi.fn(async () => {
+      statuses.push(fetcher.mock.calls.length);
+      return running();
+    });
+    const result = await pollSaiTask('task-1', { fetcher, wait: noSleep });
+
+    expect(result.outcome).toBe('timeout');
+    // 第 89 次请求时任务仍非终态，所以还会再发第 90 次
+    expect(statuses).toHaveLength(90);
+    expect(statuses[88]).toBe(89);
+    expect(statuses[89]).toBe(90);
+    expect(result.attempts).toBe(90);
+  });
+
+  it('maxAttempts=2 时正好两次请求、一次等待', async () => {
+    const waits: number[] = [];
+    const fetcher = vi.fn(async () => running());
+    const result = await pollSaiTask('task-1', {
+      fetcher,
+      maxAttempts: 2,
+      wait: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(waits).toEqual([SAI_POLL_INTERVAL_MS]);
+    expect(result.outcome).toBe('timeout');
+  });
+
   it('任务中途出终态就立刻停，不会跑满 90 次', async () => {
     const sequence = [running(5), running(45), done()];
     const fetcher = vi.fn(async () => sequence[Math.min(fetcher.mock.calls.length - 1, sequence.length - 1)]);
