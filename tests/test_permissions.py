@@ -78,13 +78,14 @@ async def test_unknown_task_id_is_404(session, client):
     assert resp.status_code == 404
 
 
-async def test_admin_role_can_read_any_task_in_org(session, client):
+async def test_self_asserted_admin_role_does_not_bypass_visibility(session, client):
+    """请求头自报角色不能绕过可见性：只有「本人发起」或「主体授权」两条路。"""
     task_id = await _task_id(session)
     resp = await client.get(
         f"/api/sai/tasks/{task_id}",
         headers={"X-User-Id": str(USER_C), "X-Org-Id": ORG_A, "X-Roles": "sai_admin"},
     )
-    assert resp.status_code == 200
+    assert resp.status_code == 404
 
 
 async def test_retry_and_cancel_also_apply_visibility(session, client):

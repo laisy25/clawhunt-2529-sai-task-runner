@@ -9,8 +9,8 @@
   -> evidence/pg-version.txt (1 行)
   alembic downgrade base: exit=0；再 upgrade head: exit=0
 [3/5] 后端用例
-  -> evidence/tests.txt (19 行)
-  python -m pytest -> exit=0；末行：============================= 43 passed in 13.74s =============================
+  -> evidence/tests.txt (22 行)
+  python -m pytest -> exit=0；末行：======================= 43 passed, 1 skipped in 14.10s ========================
 [4/5] 前端用例与类型检查
   -> evidence/frontend-tests.txt (10 行)
   vitest run -> exit=0

@@ -32,14 +32,17 @@ class Principal:
 
 
 async def can_view(session: AsyncSession, principal: Principal, task: SaiTask) -> bool:
-    """可见性：同 org + （本人发起 或 对该主体有 view 授权 或 sai_admin 角色）。"""
+    """可见性：同 org +（本人发起 或 对该主体有 view 授权）。
+
+    严格按任务书「用户只能查询自己发起或有权查看其主体的任务」执行：
+    不设任何角色旁路（否则请求头自报的角色就能读到别人发起的任务）。
+    管理驾驶舱要看全量时，由 IAM 侧发放主体级授权或另开工单，不在本单放行。
+    """
     if task.deleted_at is not None:
         return False
     if task.org_id != principal.org_id:
         return False
     if task.created_by is not None and task.created_by == principal.user_id:
-        return True
-    if principal.has_role("sai_admin"):
         return True
     grant = await session.scalar(
         select(SaiSubjectGrant.id).where(
