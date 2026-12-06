@@ -1,4 +1,4 @@
-﻿# 会员空间平台 · 招商 AI 异步任务执行器与任务状态查询接口
+# 会员空间平台 · 招商 AI 异步任务执行器与任务状态查询接口
 
 S5-SAI-007 单工单交付：招商 AI 任务一律异步执行（Redis 队列 + worker），带输入幂等、每 org 并发上限、
 180 秒单任务时限、失败重试与取消，以及前端轮询函数 `pollSaiTask`。
@@ -136,9 +136,11 @@ Windows 上必须用 `python -m app.serve` / `python -m app.worker_main`，原�
   两个入口，自建 `SelectorEventLoop`；Linux/容器里没有这个差异。
 - **Redis 验证方式（本机限制）**：交付机器上没有 redis-server，也不允许装系统软件。
   测试与演示用 fakeredis 的 `TcpFakeServer` 在回环开一个**真正的 RESP 端口**，arq/redis-py 走
-  与线上相同的 TCP 客户端路径（不是内存 mock）；唯一差异是 fakeredis 不实现 `INFO`
-  （arq 启动日志自检）以及 worker 抢占语句在其上的兼容性，故演示里直接调用 worker 处理函数。
-  生产只需把 `SAI_REDIS_URL` 指向真 Redis，`python -m app.worker_main` 常驻即可，业务代码不变。
+  与线上相同的 TCP 客户端路径（不是内存 mock）。**已知差异**：fakeredis 不实现 `INFO`（arq 启动日志自检），
+  且 arq 常驻 worker 的抢占语句（`WATCH` + in-progress key）在跨进程/常驻场景下会误报，故演示改为直接调用
+  worker 处理函数。**真 Redis 路径未在本机端到端验证**——仓库提供 `tests/test_real_redis_optional.py`，
+  设 `SAI_REAL_REDIS_URL` 即可在客户机房/CI 跑队列冒烟；生产把 `SAI_REDIS_URL` 指向真 Redis、
+  `python -m app.worker_main` 常驻即可，业务代码不变。
 
 ## 9. 依赖与本单边界
 
